@@ -1,0 +1,1 @@
+Drum recordings from [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) by Versilian Studios and Karoryfer Samples, played by Austin McMahon. Public domain (CC0 1.0). Edited and packed by `tools/build_kit.py`.
