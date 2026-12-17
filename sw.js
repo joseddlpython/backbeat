@@ -1,7 +1,7 @@
 // Keeps a complete copy of the app on the device, so it opens with no signal.
 // build.py fills in the version and file list; each new version replaces the old copy as a whole.
-const VERSION = 'backbeat-2d2cd74175';
-const FILES = ["./", "icons/icon-180.png", "icons/icon-512.png", "index.html", "manifest.webmanifest", "samples/kick.flac", "samples/snare.flac", "samples/stick.flac", "src/app.js", "src/chords.js", "src/count-in.js", "src/demo.js", "src/drums.js", "src/fft.js", "src/mic-worklet.js", "src/patterns.js", "src/tempo.js", "src/transport.js", "style.css"];
+const VERSION = 'backbeat-bd6d96023a';
+const FILES = ["./", "icons/icon-180.png", "icons/icon-512.png", "index.html", "manifest.webmanifest", "samples/kick.flac", "samples/snare.flac", "samples/stick.flac", "src/app.js", "src/chords.js", "src/count-in.js", "src/demo.js", "src/drums.js", "src/fft.js", "src/mic-worklet.js", "src/patterns.js", "src/sounds.js", "src/tempo.js", "src/transport.js", "style.css"];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
