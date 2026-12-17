@@ -1,6 +1,7 @@
 // Bass drum and snare sounds. Each shapes the recorded hit and may add a "body" note and noise to it.
 // No browser APIs, so Node can check the numbers.
 //
+// recording: a different recorded drum from samples/, if not the usual one.
 // hold, fade: seconds the recording stays full, then how fast it fades (time constant).
 // hit: how much of the recording is used (1 if left out).
 // cut: removes low end from the recording, in Hz, so it does not fight the body note.
@@ -25,9 +26,7 @@ export const SNARES = [
   { id: 'tight', name: 'Tight', hold: 0.02, fade: 0.018, eq: [['peaking', 545, 3, -6], ['highshelf', 3000, 0.7, 7]], gain: 1.15 },
   { id: 'crisp', name: 'Crisp', hold: 0.03, fade: 0.04, cut: 150, eq: [['peaking', 545, 2, -8], ['highshelf', 2500, 0.7, 10]],
     noise: { from: 3000, to: 12000, level: 0.35, rise: 0.001, hold: 0.02, fade: 0.04 }, gain: 0.78 },
-  { id: 'fat', name: 'Fat', hold: 0.04, fade: 0.05, eq: [['peaking', 545, 2, -8], ['highshelf', 3000, 0.7, 5]],
-    body: { from: 240, to: 165, drop: 0.015, level: 0.5, hold: 0.04, fade: 0.04 },
-    noise: { from: 1200, to: 7000, level: 0.25, rise: 0.002, hold: 0.04, fade: 0.05 }, gain: 0.7 },
+  { id: 'fat', name: 'Fat', recording: 'snare-birch', hold: 0.45, fade: 0.1, eq: [], gain: 0.8 }, // a deep birch drum, as recorded
   { id: 'brushed', name: 'Brushed', hit: 0.25, hold: 0.02, fade: 0.03, eq: [['lowpass', 2500, 0.7, 0]],
     noise: { from: 900, to: 6000, level: 0.5, rise: 0.012, hold: 0.03, fade: 0.045 }, gain: 0.85 },
 ];

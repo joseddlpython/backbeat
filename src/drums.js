@@ -1,12 +1,13 @@
 // Two kits: recorded hits (samples/, see its README) and a synthesised one, which also covers
 // for the recordings until they have loaded. Both drums come in several sounds: see sounds.js.
-import { kickById, snareById, ringScale } from './sounds.js';
+import { SNARES, kickById, snareById, ringScale } from './sounds.js';
 
 // Each file holds 12 equal slots: 4 different accents, 4 normal hits, 4 soft hits.
 const SLOT_SECONDS = { kick: 0.5, snare: 0.45, stick: 0.25 };
 const GAIN = { kick: 1, snare: 1, stick: 1.1 };
 const VARIATIONS = 4;
-const files = Object.keys(SLOT_SECONDS).map(async (name) => {
+const recordings = SNARES.map((sound) => sound.recording).filter(Boolean); // laid out like the snare
+const files = [...Object.keys(SLOT_SECONDS), ...recordings].map(async (name) => {
   const response = await fetch(`samples/${name}.flac`);
   if (!response.ok) throw new Error(`${name}: ${response.status}`);
   return [name, await response.arrayBuffer()];
@@ -63,7 +64,8 @@ export class Drums {
 
   // Plays a recorded hit, never the same one twice running. Returns false if it is not available.
   #sample(name, bus, t, level) {
-    const buffer = this.kit === 'acoustic' && this.samples[name];
+    const chosen = name === 'snare' && this.samples[this.snareSound.recording];
+    const buffer = this.kit === 'acoustic' && (chosen || this.samples[name]);
     if (!buffer) return false;
     const layer = level > 0.9 ? 0 : level > 0.5 ? 1 : 2;
     const key = name + layer;
