@@ -7,6 +7,7 @@ Browser app: guitar in, bass drum and snare out. Plain ES modules, no build step
 - `src/count-in.js`: hears a spoken or tapped count by its rhythm, and returns the tempo and next beat 1.
 - `src/transport.js`: which drum step plays when. Also pure. Times are when a beat is heard; `app.js` subtracts latency.
 - `src/patterns.js`: genres. Add one by adding a line; strings must fill exactly one bar (tested).
+- `src/sounds.js`: the bass drum and snare sounds, as settings applied to the recorded hits. Add one by adding an entry; match its loudness with `gain`.
 - `src/drums.js`: recorded kit from `samples/` (public domain) plus a synthesised one. `tools/build_kit.py` rebuilds the samples; slot lengths must match in both. `src/mic-worklet.js`: microphone capture. `src/app.js`: screen and wiring.
 - `src/demo.js`: simulated strumming, used by tests and `?demo=BPM`.
 

@@ -2,12 +2,13 @@ import { TempoTracker, MIN_BPM, MAX_BPM } from './tempo.js';
 import { GENRES } from './patterns.js';
 import { Transport } from './transport.js';
 import { Drums } from './drums.js';
+import { KICKS, SNARES, kickById, snareById } from './sounds.js';
 import { CountIn } from './count-in.js';
 
 const $ = (id) => document.getElementById(id);
 const saved = JSON.parse(localStorage.getItem('backbeat') || '{}');
 if (!saved.version) delete saved.genre; // saved before Basic became the default
-const settings = { version: 1, genre: 'basic', kick: 80, snare: 70, offset: 0, follow: false, auto: true, start: 'strum', bpm: 100, kit: 'acoustic', ring: 15, input: '', ...saved };
+const settings = { version: 1, genre: 'basic', kick: 80, snare: 70, offset: 0, follow: false, auto: true, start: 'strum', bpm: 100, kit: 'acoustic', kickSound: 'full', snareSound: 'natural', ring: 15, input: '', ...saved };
 if (settings.start === 'say') settings.start = 'type'; // Say tempo was removed
 const MIN_TYPED = 40, MAX_TYPED = 220;
 const save = () => localStorage.setItem('backbeat', JSON.stringify(settings));
@@ -292,11 +293,19 @@ function render() {
   }[state];
   for (const id of ['half', 'double', 'one']) $(id).disabled = state !== 'playing';
   for (const b of $('genres').children) b.setAttribute('aria-pressed', b.dataset.id === settings.genre);
+  for (const [row, key] of [['kicks', 'kickSound'], ['snares', 'snareSound']]) {
+    for (const b of $(row).children) {
+      b.setAttribute('aria-pressed', b.dataset.id === settings[key]);
+      b.disabled = settings.kit !== 'acoustic';
+    }
+  }
 }
 
 function applySound() {
   if (!drums) return;
   drums.kit = settings.kit;
+  drums.kickSound = kickById(settings.kickSound);
+  drums.snareSound = snareById(settings.snareSound);
   drums.kickRing = settings.ring;
   drums.kickBus.gain.value = (settings.kick / 100) ** 2 * 1.4;
   drums.snareBus.gain.value = (settings.snare / 100) ** 2 * 1.4;
@@ -316,6 +325,31 @@ $('genres').replaceChildren(...GENRES.map((g) => {
   };
   return b;
 }));
+
+// Buttons that choose a drum sound and play it.
+function soundButtons(row, sounds, key, hit) {
+  $(row).replaceChildren(...sounds.map((sound) => {
+    const b = document.createElement('button');
+    b.textContent = sound.name;
+    b.dataset.id = sound.id;
+    b.onclick = async () => {
+      settings[key] = sound.id;
+      save();
+      applySound();
+      render();
+      if (state !== 'idle') return; // playing: the next hit uses it; listening: a hit would be heard as a count
+      await ensureAudio();
+      await drums.loaded;
+      if (state !== 'idle') return;
+      const t = Math.max(ctx.currentTime + 0.05, 0.5); // the limiter muffles anything in its first moments
+      hit(t);
+      hit(t + 0.6);
+    };
+    return b;
+  }));
+}
+soundButtons('kicks', KICKS, 'kickSound', (t) => drums.kick(t, 1));
+soundButtons('snares', SNARES, 'snareSound', (t) => drums.snare(t, 1));
 
 for (const b of $('start').children) {
   b.onclick = () => {
@@ -360,6 +394,7 @@ $('kit').onchange = () => {
   settings.kit = $('kit').value;
   save();
   applySound();
+  render();
 };
 $('input').onchange = async () => {
   settings.input = $('input').value;

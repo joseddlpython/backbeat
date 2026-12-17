@@ -1,5 +1,6 @@
 // Two kits: recorded hits (samples/, see its README) and a synthesised one, which also covers
-// for the recordings until they have loaded.
+// for the recordings until they have loaded. Both drums come in several sounds: see sounds.js.
+import { kickById, snareById, ringScale } from './sounds.js';
 
 // Each file holds 12 equal slots: 4 different accents, 4 normal hits, 4 soft hits.
 const SLOT_SECONDS = { kick: 0.5, snare: 0.45, stick: 0.25 };
@@ -16,15 +17,22 @@ export class Drums {
   constructor(ctx) {
     this.ctx = ctx;
     this.kit = 'acoustic';
-    this.kickRing = 15; // 0 = very tight, 100 = as recorded
+    this.kickSound = kickById('full');
+    this.snareSound = snareById('natural');
+    this.kickRing = 15; // 0 = very tight, 15 = as designed, 100 = long
     this.samples = {};
     this.last = {};
-    for (const file of files) {
-      file.then(async ([name, bytes]) => { this.samples[name] = await ctx.decodeAudioData(bytes.slice(0)); }).catch(() => {});
-    }
+    this.loaded = Promise.all(files.map((file) => file
+      .then(async ([name, bytes]) => { this.samples[name] = await ctx.decodeAudioData(bytes.slice(0)); })
+      .catch(() => {})));
     this.master = ctx.createGain();
     const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -6;
+    // Fast and hard, so it only catches peaks that would distort and leaves the punch alone.
+    limiter.threshold.value = -2;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.001;
+    limiter.release.value = 0.08;
     this.master.connect(limiter).connect(ctx.destination);
     this.kickBus = ctx.createGain();
     this.snareBus = ctx.createGain();
@@ -65,20 +73,58 @@ export class Drums {
     const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
     src.buffer = buffer;
     gain.gain.setValueAtTime(level * GAIN[name], t);
-    if (name === 'kick') {
-      // The drum rings on at about 83 Hz. Keep the hit, then fade the ring.
-      if (this.kickRing < 100) gain.gain.setTargetAtTime(0, t + 0.02, 0.025 * 2 ** (this.kickRing / 25));
-      const beater = this.ctx.createBiquadFilter(); // a little more click, so a short kick still cuts through
-      beater.type = 'peaking';
-      beater.frequency.value = 2800;
-      beater.Q.value = 0.8;
-      beater.gain.value = 6;
-      src.connect(beater).connect(gain).connect(bus);
-    } else {
-      src.connect(gain).connect(bus);
-    }
+    src.connect(gain);
+    if (name === 'kick') this.#shape(gain, bus, t, level, this.kickSound, ringScale(this.kickRing));
+    else if (name === 'snare') this.#shape(gain, bus, t, level, this.snareSound, 1);
+    else gain.connect(bus);
     src.start(t, (layer * VARIATIONS + pick) * SLOT_SECONDS[name], SLOT_SECONDS[name]);
     return true;
+  }
+
+  // Keeps the attack of the recorded hit, fades its ring, and adds the body note and noise of the chosen sound.
+  #shape(recording, bus, t, level, { hit = 1, hold, fade, cut, eq, body, noise, gain }, ring) {
+    const out = this.ctx.createGain();
+    out.gain.value = gain;
+    out.connect(bus);
+    recording.gain.setTargetAtTime(0, t + hold, fade * ring);
+    const trim = this.ctx.createGain();
+    trim.gain.value = hit;
+    const filters = cut ? [['highpass', cut, 0.7, 0], ...eq] : eq;
+    this.#filtered(recording.connect(trim), filters).connect(out);
+    if (body) {
+      const osc = this.ctx.createOscillator();
+      osc.frequency.setValueAtTime(body.from, t);
+      osc.frequency.setTargetAtTime(body.to, t, body.drop);
+      this.#layer(osc, osc, out, t, level, { rise: 0.002, ...body, fade: body.fade * Math.sqrt(ring) }); // stretches less, or it turns to mud
+    }
+    if (noise) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      this.#layer(src, this.#filtered(src, [['highpass', noise.from, 0.7, 0], ['lowpass', noise.to, 0.7, 0]]), out, t, level, noise);
+    }
+  }
+
+  #filtered(node, filters) {
+    for (const [type, frequency, q, db] of filters) {
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = frequency;
+      filter.Q.value = q;
+      filter.gain.value = db;
+      node = node.connect(filter);
+    }
+    return node;
+  }
+
+  #layer(source, node, out, t, level, sound) {
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(level * sound.level, t + sound.rise);
+    env.gain.setTargetAtTime(0, t + sound.hold, sound.fade);
+    node.connect(env).connect(out);
+    source.start(t);
+    source.stop(t + sound.hold + sound.fade * 8);
   }
 
   // Stick click for counting in.

@@ -47,8 +47,11 @@
   <details>
     <summary>Settings</summary>
     <label>Drum sound <select id="kit"><option value="acoustic">Acoustic (recorded)</option><option value="electronic">Electronic</option></select></label>
+    <div class="field"><span id="kicksLabel">Bass drum sound</span><div id="kicks" role="group" aria-labelledby="kicksLabel"></div></div>
     <label>Bass drum ring <input id="ring" type="range" min="0" max="100" step="5"></label>
-    <p>Left is tight, right is the full recorded ring. Acoustic drums only.</p>
+    <p>Left is tight, right rings longer. Acoustic drums only.</p>
+    <div class="field"><span id="snaresLabel">Snare sound</span><div id="snares" role="group" aria-labelledby="snaresLabel"></div></div>
+    <p>Press a sound to hear it. You can also switch while the drums play. Acoustic drums only. Ballad and Bossa use a stick click instead of the snare.</p>
     <label>Input <select id="input"><option value="">Default microphone</option></select></label>
     <label class="check"><input id="auto" type="checkbox"> When strumming, bring the drums in automatically</label>
     <label class="check"><input id="follow" type="checkbox"> Follow my tempo while playing</label>
